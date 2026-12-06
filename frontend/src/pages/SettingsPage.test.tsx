@@ -43,6 +43,7 @@ const data: GetAllData = {
       depletedAt: '2026-10-05T10:00:00+09:00',
     }),
   ],
+  lastConsumed: [],
 };
 
 let server: FakeServer;

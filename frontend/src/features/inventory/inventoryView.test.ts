@@ -43,6 +43,7 @@ const data: GetAllData = {
     makeLot({ lotId: '4', brandId: 'ok', remainingQty: 45, bestBefore: '2027-05-01' }),
     makeLot({ lotId: '5', brandId: 'empty', remainingQty: 0, isDepleted: true }),
   ],
+  lastConsumed: [],
 };
 
 const view = (filters: Partial<InventoryFilters> = {}) =>

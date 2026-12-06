@@ -1,11 +1,23 @@
 // action ごとの payload と data（詳細設計 3.2）
-import type { Brand, ColorOption, Form, Genre, IsoDate, Lot, StockHistory, Uuid } from '../types';
+import type {
+  Brand,
+  ColorOption,
+  Form,
+  Genre,
+  IsoDate,
+  LastConsumed,
+  Lot,
+  StockHistory,
+  Uuid,
+} from '../types';
 
 export interface GetAllData {
   genres: Genre[];
   colors: ColorOption[];
   brands: Brand[];
   lots: Lot[];
+  /** 銘柄ごとの最後に飲んだ日時（飲んだ記録がある銘柄のみ。削除済みの銘柄を含む） */
+  lastConsumed: LastConsumed[];
 }
 
 export interface GetHistoriesPayload {

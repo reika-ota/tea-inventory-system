@@ -27,6 +27,7 @@ const data: GetAllData = {
     makeLot({ lotId: 'late', bestBefore: '2099-12-31', initialQty: 50, remainingQty: 40 }),
     makeLot({ lotId: 'used', initialQty: 50, remainingQty: 0, isDepleted: true, version: 3 }),
   ],
+  lastConsumed: [],
 };
 
 let server: FakeServer;

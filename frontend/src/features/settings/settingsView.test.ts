@@ -54,6 +54,7 @@ describe('buildSettingsView', () => {
       }),
       makeLot({ lotId: 'l4', brandId: 'a' }),
     ],
+    lastConsumed: [],
   };
   const view = buildSettingsView(data);
 

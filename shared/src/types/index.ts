@@ -73,3 +73,9 @@ export interface StockHistory {
   reason: StockReason;
   opId: Uuid;
 }
+
+/** 銘柄ごとの最後に飲んだ日時（基本設計 5.5。getAll で返す導出値） */
+export interface LastConsumed {
+  brandId: Uuid;
+  consumedAt: IsoDateTime;
+}

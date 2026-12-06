@@ -17,6 +17,7 @@ import {
   depleteLot,
   planConsume,
   receiveLot,
+  recordConsumed,
   restoreLot,
   toJstDateTime,
 } from '@chaicoss/shared';
@@ -44,7 +45,12 @@ export function applyConsume(
   const brand = data.brands.find((b) => b.brandId === input.brandId);
   const plan = planConsume(brand, data.lots, input);
   if (!plan.ok) return data;
-  return replaceLot(data, consumeLot(plan.value, optimisticContext(userEmail)).lot);
+  const { lot, history } = consumeLot(plan.value, optimisticContext(userEmail));
+  // 最後に飲んだ日（SC-02 のおすすめ・SC-06 の一覧）も書き換える
+  return {
+    ...replaceLot(data, lot),
+    lastConsumed: recordConsumed(data.lastConsumed, lot.brandId, history.occurredAt),
+  };
 }
 
 /** 使い切り */

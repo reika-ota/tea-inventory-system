@@ -13,6 +13,7 @@ const data: GetAllData = {
     makeLot({ lotId: 'b', bestBefore: '2027-01-01', remainingQty: 50 }),
     makeLot({ lotId: 'd', remainingQty: 0, isDepleted: true, version: 5 }),
   ],
+  lastConsumed: [],
 };
 const lot = (d: GetAllData, id: string) => d.lots.find((l) => l.lotId === id);
 
@@ -26,6 +27,16 @@ describe('applyConsume', () => {
   it('指定ロット・量の指定にも対応する', () => {
     const next = applyConsume(data, { brandId: 'b1', lotId: 'b', amount: 2.5 }, email);
     expect(lot(next, 'b')?.remainingQty).toBe(47.5);
+  });
+
+  it('最後に飲んだ日時も書き換える', () => {
+    const before = {
+      ...data,
+      lastConsumed: [{ brandId: 'b1', consumedAt: '2026-01-01T08:00:00+09:00' }],
+    };
+    const next = applyConsume(before, { brandId: 'b1', servings: 1 }, email);
+    expect(next.lastConsumed).toHaveLength(1);
+    expect(next.lastConsumed[0]?.consumedAt).not.toBe('2026-01-01T08:00:00+09:00');
   });
 
   it('サーバーでエラーになる操作（残量不足）は書き換えない', () => {

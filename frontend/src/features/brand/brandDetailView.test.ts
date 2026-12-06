@@ -17,6 +17,7 @@ const data: GetAllData = {
     makeLot({ lotId: 'new', isDepleted: true, depletedAt: '2026-09-01T10:00:00+09:00' }),
     makeLot({ lotId: 'other', brandId: 'b2' }),
   ],
+  lastConsumed: [],
 };
 
 describe('buildBrandDetailView', () => {

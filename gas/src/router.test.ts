@@ -4,7 +4,7 @@ import { AppError } from './errors';
 import type { Handlers, RunMutation } from './router';
 import { createRouter, parseWith } from './router';
 
-const data = { genres: [], colors: [], brands: [], lots: [] };
+const data = { genres: [], colors: [], brands: [], lots: [], lastConsumed: [] };
 
 /** テスト用の認証：'valid' なら taro@example.com、'other' なら許可外、それ以外は無効 */
 const authenticate = (idToken: unknown): string => {

@@ -31,6 +31,13 @@ export function formatBestBeforeShort(bestBefore: IsoDate | null): string {
   return bestBefore === null ? '期限未入力' : `期限 ${formatDate(bestBefore)}`;
 }
 
+/** 最後に飲んでからの日数：`今日`／`昨日`／`12日前` */
+export function formatDaysAgo(days: number): string {
+  if (days <= 0) return '今日';
+  if (days === 1) return '昨日';
+  return `${days}日前`;
+}
+
 export const FORM_LABELS: Readonly<Record<Form, string>> = { LEAF: '茶葉', BAG: 'ティーバッグ' };
 
 const REASON_LABELS: Readonly<Record<StockReason, string>> = {

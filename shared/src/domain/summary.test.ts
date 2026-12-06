@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeBrand, makeGenre, makeLot } from '../test/fixtures';
-import { summarizeByGenre } from './summary';
+import { summarizeByGenre, totalServings } from './summary';
 import { displayUserName } from './user';
 
 describe('summarizeByGenre', () => {
@@ -39,6 +39,26 @@ describe('summarizeByGenre', () => {
 
   it('在庫のないジャンルは0件・0', () => {
     expect(result[2]).toMatchObject({ brandCount: 0, leafQty: 0, bagQty: 0 });
+  });
+});
+
+describe('totalServings', () => {
+  it('削除していない銘柄の残り杯数（有効ロットのみ、銘柄ごとに切り捨て）を合計する', () => {
+    const brands = [
+      makeBrand({ brandId: 'leaf', servingAmount: 3 }),
+      makeBrand({ brandId: 'bag', form: 'BAG', servingAmount: 1 }),
+      makeBrand({ brandId: 'deleted', isDeleted: true }),
+    ];
+    const lots = [
+      makeLot({ lotId: '1', brandId: 'leaf', remainingQty: 8 }),
+      makeLot({ lotId: '2', brandId: 'leaf', remainingQty: 2 }),
+      makeLot({ lotId: '3', brandId: 'leaf', remainingQty: 30, isDepleted: true }),
+      makeLot({ lotId: '4', brandId: 'bag', remainingQty: 5 }),
+      makeLot({ lotId: '5', brandId: 'deleted', remainingQty: 30 }),
+    ];
+    // 茶葉 10g÷3g＝3杯、ティーバッグ5個＝5杯
+    expect(totalServings(brands, lots)).toBe(8);
+    expect(totalServings([], [])).toBe(0);
   });
 });
 

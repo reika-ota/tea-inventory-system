@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setFakeApi } from '../test/fakeApi';
 import { renderApp } from '../test/renderApp';
 import { sampleData } from '../test/sampleData';
@@ -24,7 +24,10 @@ describe('SC-02 在庫一覧', () => {
     expect(await screen.findByText('3銘柄を表示')).toBeDefined();
     expect(brandNames()).toEqual(['アールグレイ', 'JAFTEA', '桂花烏龍茶']);
 
-    const kei = screen.getByRole('link', { name: /桂花烏龍茶/ });
+    // 今日のおすすめのカードにも同じ銘柄が出ることがあるため、一覧の行に限る
+    const kei = screen
+      .getAllByRole('link', { name: /桂花烏龍茶/ })
+      .find((link) => !link.closest('section')) as HTMLElement;
     expect(kei.getAttribute('href')).toBe('/brands/kei');
     expect(kei.textContent).toContain('あと21杯'); // 65.5g ÷ 3g
     expect(kei.textContent).toContain('65.5g');
@@ -120,5 +123,60 @@ describe('SC-02 在庫一覧', () => {
     expect(within(nav).getByRole('link', { name: '在庫' }).getAttribute('aria-current')).toBe(
       'page',
     );
+  });
+});
+
+describe('SC-02 今日のおすすめ', () => {
+  const stocked = ['アールグレイ', 'JAFTEA', '桂花烏龍茶'];
+  const pickName = (region: HTMLElement) =>
+    stocked.find((name) => within(region).queryByText(name)) ?? '';
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T09:00:00+09:00'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('在庫のある銘柄から1つを表示し、タップで銘柄詳細へ', async () => {
+    setFakeApi(() => sampleData);
+    renderApp('/');
+    const region = await screen.findByRole('region', { name: '今日のおすすめ' });
+    const name = pickName(region);
+    expect(stocked).toContain(name);
+    expect(region.textContent).toContain('まだ飲んでいません');
+    const link = within(region).getByRole('link');
+    const id = sampleData.brands.find((b) => b.name === name)?.brandId;
+    expect(link.getAttribute('href')).toBe(`/brands/${id}`);
+  });
+
+  it('「ほかのを見る」で別の銘柄に引き直す', async () => {
+    setFakeApi(() => sampleData);
+    renderApp('/');
+    const region = await screen.findByRole('region', { name: '今日のおすすめ' });
+    const before = pickName(region);
+    fireEvent.click(within(region).getByRole('button', { name: 'ほかのを見る' }));
+    expect(pickName(region)).not.toBe(before);
+  });
+
+  it('候補が1銘柄なら引き直せない。最後に飲んだ日を表示する', async () => {
+    setFakeApi(() => ({
+      ...sampleData,
+      lots: sampleData.lots.filter((l) => l.brandId === 'kei'),
+      lastConsumed: [{ brandId: 'kei', consumedAt: '2026-11-24T21:00:00+09:00' }],
+    }));
+    renderApp('/');
+    const region = await screen.findByRole('region', { name: '今日のおすすめ' });
+    expect(pickName(region)).toBe('桂花烏龍茶');
+    expect(region.textContent).toContain('最後に飲んだのは12日前');
+    expect(
+      within(region).getByRole('button', { name: 'ほかのを見る' }).hasAttribute('disabled'),
+    ).toBe(true);
+  });
+
+  it('在庫のある銘柄がなければ表示しない', async () => {
+    setFakeApi(() => ({ ...sampleData, lots: [] }));
+    renderApp('/');
+    expect(await screen.findByText('0銘柄を表示')).toBeDefined();
+    expect(screen.queryByRole('region', { name: '今日のおすすめ' })).toBeNull();
   });
 });
