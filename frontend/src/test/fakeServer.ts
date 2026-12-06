@@ -35,6 +35,7 @@ import {
   depleteLot,
   planConsume,
   receiveLot,
+  recordConsumed,
   restoreLot,
   updateLotDates,
 } from '@chaicoss/shared';
@@ -93,7 +94,15 @@ export function createFakeServer(initial: GetAllData, histories: StockHistory[] 
         case 'consume': {
           const input = payload as ConsumePayload;
           const brand = server.data.brands.find((b) => b.brandId === input.brandId);
-          return save(consumeLot(unwrap(planConsume(brand, server.data.lots, input)), ctx()));
+          const result = save(
+            consumeLot(unwrap(planConsume(brand, server.data.lots, input)), ctx()),
+          );
+          server.data.lastConsumed = recordConsumed(
+            server.data.lastConsumed,
+            result.lot.brandId,
+            result.history.occurredAt,
+          );
+          return result;
         }
         case 'depleteLot':
           return save(unwrap(depleteLot(lotOf(payload as LotVersionPayload), ctx())));

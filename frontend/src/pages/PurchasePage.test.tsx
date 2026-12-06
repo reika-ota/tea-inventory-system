@@ -23,6 +23,7 @@ const data: GetAllData = {
     makeLot({ lotId: 'old', brandId: 'leaf', initialQty: 100, purchasedOn: '2026-01-01' }),
     makeLot({ lotId: 'new', brandId: 'leaf', initialQty: 50, purchasedOn: '2026-08-01' }),
   ],
+  lastConsumed: [],
 };
 
 let server: FakeServer;

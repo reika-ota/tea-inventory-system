@@ -2,10 +2,10 @@
 
 | 項目 | 内容 |
 |---|---|
-| 版 | 1.14 |
-| 作成日 | 2026-09-26（v1.14：2026-10-12） |
+| 版 | 1.15 |
+| 作成日 | 2026-09-26（v1.15：2026-12-06） |
 | フェーズ | 詳細設計 |
-| 前提資料 | 01_requirements.md（v1.4）、02_tech_selection.md（v1.3）、03_basic_design.md（v1.2）、05_ui_design.md（v1.9） |
+| 前提資料 | 01_requirements.md（v1.5）、02_tech_selection.md（v1.3）、03_basic_design.md（v1.3）、05_ui_design.md（v1.10） |
 
 本書はClaude Codeによる実装の入力資料とする。実装中に判明した事項は本書を更新してから反映する。
 
@@ -126,6 +126,12 @@ export interface StockHistory {
   reason: StockReason;
   opId: Uuid;
 }
+
+/** 銘柄ごとの最後に飲んだ日時（基本設計 5.5。getAll で返す導出値） */
+export interface LastConsumed {
+  brandId: Uuid;
+  consumedAt: IsoDateTime;
+}
 ```
 
 シートの列名（snake_case）と型のプロパティ名（camelCase）の変換は gas/repository で行う。
@@ -163,7 +169,7 @@ export interface ApiError {
 
 | action | payload | data |
 |---|---|---|
-| getAll | `{}` | `{ genres: Genre[]; colors: ColorOption[]; brands: Brand[]; lots: Lot[] }` |
+| getAll | `{}` | `{ genres: Genre[]; colors: ColorOption[]; brands: Brand[]; lots: Lot[]; lastConsumed: LastConsumed[] }`（lastConsumed は飲んだ記録がある銘柄のみ。削除済みの銘柄を含む） |
 | getHistories | `{ brandId }` | `StockHistory[]`（新しい順。発生日時が同じ場合は後から記録したものを新しいとみなす）。銘柄がなければ NOT_FOUND |
 | createGenre | `{ name, color, sortOrder }` | `Genre` |
 | updateGenre | `{ genreId, version, name, color, sortOrder }` | `Genre` |
@@ -265,6 +271,19 @@ export interface ApiError {
 | `fillRatio(lots, brand)` | TeaCup の塗りの割合＝有効ロットの残量合計 ÷ 購入量合計（0〜1） |
 | `nearestBestBefore(lots, brand)` | 有効ロットの最も近い賞味期限（SC-02 の行、期限が近い順の並び替え） |
 | `toJstDate(date)` / `toJstDateTime(date)` | JST の日付・日時の文字列。当日の判定（フロントエンド）と記録日時（GAS）に使う |
+| `totalServings(brands, lots)` | 在庫のある銘柄（削除済みを除く）の残り杯数の合計（SC-06 の合計） |
+
+最後に飲んだ日・今日のおすすめ（domain/drinking.ts。基本設計 5.5・5.6）
+
+| 関数 | 内容 |
+|---|---|
+| `lastConsumedOf(histories)` | CONSUME 履歴から銘柄ごとの最も新しい発生日時を求める（GAS の getAll） |
+| `recordConsumed(lastConsumed, brandId, consumedAt)` | 一覧の該当銘柄の日時を置き換える（なければ追加）。consume の楽観的更新に使う |
+| `daysSinceConsumed(consumedAt, today)` | 最後に飲んだ日（JST の日付）から当日までの日数。飲んだことがなければ null |
+| `brandsByLastConsumed(brands, lots, lastConsumed, order)` | 在庫のある銘柄を `'RECENT'`（最近飲んだ順）／`'LONGEST'`（しばらく飲んでいない順）に並べる。同順位は銘柄名順 |
+| `recommendBrand(brands, lots, lastConsumed, today, rerolls)` | 今日のおすすめ。候補を brandId 順に並べ、当日の日付（引き直し時は `日付#回数`）から作った乱数で重み付き抽選する。rerolls 回目は直前の銘柄を除いて抽選する。候補がなければ null |
+
+- 乱数は文字列のハッシュ（FNV-1a）を種にした擬似乱数（mulberry32）とし、ブラウザ・GAS の API に依存しない
 
 在庫の増減の計算（domain/stock.ts）：GAS の更新処理とフロントエンドの楽観的更新の両方で使う
 
@@ -404,6 +423,7 @@ doPost(e)
   - 書き換えの計算は shared/domain/stock.ts を使う（サーバーと同じ結果になる）。restoreLot は戻す量を履歴から求めるため、`['histories', brandId]` を取得済みの場合だけ書き換える
   - 在庫を変更する操作の実行中は、在庫の操作ボタンを無効にする（連打の防止と、前の操作の完了前に次の操作を送ることによる版番号の食い違いの防止）
   - consume は「このロットから飲む」で指定した場合だけ lotId を送る（指定なしはサーバーの引当ルールで決める）
+  - consume の楽観的更新では、`lastConsumed` の該当銘柄も現在日時に書き換える（`recordConsumed`）
   - receiveLot は仮のロットを追加する。SC-05 は登録の成功後に SC-03 へ移る（失敗時は入力内容を残したままエラーを表示する）
   - updateLot は在庫が増減しないため楽観的更新を行わず、成功後に再取得する
 - マスタ系（ジャンル・銘柄）は楽観的更新を行わず、成功後に再取得する
@@ -431,6 +451,8 @@ doPost(e)
 |---|---|
 | `BottomNav` | タブ（在庫・集計・設定） |
 | `BrandCard` | SC-02 の銘柄カード |
+| `TodayPick` | SC-02 上部の今日のおすすめ（「ほかのを見る」の回数は画面内の状態で持つ） |
+| `LastConsumedList` | SC-06 の最後に飲んだ日の一覧と並び順の切り替え |
 | `AlertBadges` | 期限切れ・期限間近・残りわずかのバッジ |
 | `ConsumePanel` | SC-03 上部：杯数ステッパー＋飲んだ、量指定、残り全部使った |
 | `LotList` / `LotItem` | ロット一覧と操作メニュー |

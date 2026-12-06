@@ -39,6 +39,7 @@ export const sampleData: GetAllData = {
       depletedAt: '2026-09-20T10:00:00+09:00',
     }),
   ],
+  lastConsumed: [],
 };
 
 export const sampleHistories: StockHistory[] = [

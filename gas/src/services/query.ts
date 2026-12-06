@@ -1,10 +1,13 @@
 // 参照系の処理
 import type { GetAllData, StockHistory } from '@chaicoss/shared';
-import { validateGetHistories } from '@chaicoss/shared';
+import { lastConsumedOf, validateGetHistories } from '@chaicoss/shared';
 import { AppError } from '../errors';
 import { readBrands, readColors, readGenres, readHistories, readLots } from '../repository';
 
-/** ジャンル・色・銘柄・ロットを一括取得する（削除済み・使い切りを含む） */
+/**
+ * ジャンル・色・銘柄・ロットを一括取得する（削除済み・使い切りを含む）。
+ * 銘柄ごとの最後に飲んだ日時は、在庫履歴から求める（基本設計 5.5）
+ */
 export function getAll(): GetAllData {
   const bySortOrder = (a: { sortOrder: number }, b: { sortOrder: number }) =>
     a.sortOrder - b.sortOrder;
@@ -13,6 +16,7 @@ export function getAll(): GetAllData {
     colors: readColors().sort(bySortOrder),
     brands: readBrands(),
     lots: readLots(),
+    lastConsumed: lastConsumedOf(readHistories()),
   };
 }
 

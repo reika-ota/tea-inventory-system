@@ -28,6 +28,7 @@ const data: GetAllData = {
     makeBrand({ brandId: 'gone', name: '削除済み', genreId: 'g1', isDeleted: true }),
   ],
   lots: [makeLot({ brandId: 'uba' }), makeLot({ brandId: 'empty', isDepleted: true })],
+  lastConsumed: [],
 };
 
 let server: FakeServer;

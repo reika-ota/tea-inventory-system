@@ -1,6 +1,6 @@
 // ジャンル別集計（UI設計 2.6）
 import type { Brand, Genre, Lot } from '../types';
-import { activeLotsOf } from './lots';
+import { activeLotsOf, remainingServings } from './lots';
 import { sumQty } from './quantity';
 
 export interface GenreSummary {
@@ -11,6 +11,13 @@ export interface GenreSummary {
   leafQty: number;
   /** ティーバッグの残量合計（個） */
   bagQty: number;
+}
+
+/** 在庫のある銘柄（削除済みを除く）の残り杯数の合計（SC-06 の合計） */
+export function totalServings(brands: readonly Brand[], lots: readonly Lot[]): number {
+  return brands
+    .filter((brand) => !brand.isDeleted)
+    .reduce((total, brand) => total + remainingServings(lots, brand), 0);
 }
 
 /** 全ジャンルを表示順に並べ、ジャンルごとの銘柄数と形態別の残量合計を返す */

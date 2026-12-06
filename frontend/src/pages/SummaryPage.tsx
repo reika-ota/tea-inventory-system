@@ -1,6 +1,6 @@
 // SC-06 ジャンル別集計（UI設計 2.6）
 import type { GetAllData } from '@chaicoss/shared';
-import { sumQty, summarizeByGenre } from '@chaicoss/shared';
+import { sumQty, summarizeByGenre, toJstDate, totalServings } from '@chaicoss/shared';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import Paper from '@mui/material/Paper';
@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom';
 import { useAllData } from '../api/queries';
 import { LoadError, Loading, SectionTitle } from '../components/QueryStatus';
 import { TabLayout } from '../components/TabLayout';
+import { LastConsumedList } from '../features/summary/LastConsumedList';
 import { formatQty } from '../format';
 
 /** 茶葉の量（g の単位は呼び出し側で付ける） */
@@ -54,13 +55,19 @@ function SummaryContent({ data }: { data: GetAllData }) {
   const brandCount = rows.reduce((total, r) => total + r.brandCount, 0);
   const leafTotal = sumQty(rows.map((r) => r.leafQty));
   const bagTotal = sumQty(rows.map((r) => r.bagQty));
+  const servingsTotal = totalServings(data.brands, data.lots);
+  const today = toJstDate(new Date());
   // 茶葉の合計は、最大のジャンルを100%とするバーで比べる
   const maxLeaf = Math.max(...rows.map((r) => r.leafQty), 0);
 
   return (
     <>
-      <Box sx={{ display: 'flex', gap: 1, px: 2, pt: 1.5, pb: 0.5 }}>
+      {/* 合計（2列×2段） */}
+      <Box
+        sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, px: 2, pt: 1.5, pb: 0.5 }}
+      >
         <Stat value={brandCount} label="在庫のある銘柄" />
+        <Stat value={servingsTotal} unit="杯" label="残り杯数の合計" />
         <Stat value={grams(leafTotal)} unit="g" label="茶葉の合計" />
         <Stat value={bagTotal} unit="個" label="ティーバッグの合計" />
       </Box>
@@ -158,6 +165,8 @@ function SummaryContent({ data }: { data: GetAllData }) {
           );
         })}
       </Paper>
+
+      <LastConsumedList data={data} today={today} />
     </>
   );
 }

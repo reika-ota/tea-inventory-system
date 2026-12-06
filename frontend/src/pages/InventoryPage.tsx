@@ -17,6 +17,7 @@ import { LoadError, Loading, SectionTitle } from '../components/QueryStatus';
 import { TabLayout } from '../components/TabLayout';
 import { BrandRow, NoStockRow } from '../features/inventory/BrandRow';
 import { SearchBox } from '../features/inventory/SearchBox';
+import { TodayPick } from '../features/inventory/TodayPick';
 import type { FormFilter, InventoryFilters, SortKey } from '../features/inventory/inventoryView';
 import {
   ALERT_KINDS,
@@ -52,10 +53,13 @@ export function InventoryPage() {
     <TabLayout title="在庫">
       {isPending ? (
         <Loading />
-      ) : error || !view ? (
+      ) : error || !view || !data ? (
         <LoadError error={error} onRetry={() => void refetch()} />
       ) : (
         <>
+          {/* 今日のおすすめ（絞り込みの影響は受けない） */}
+          <TodayPick data={data} today={today} />
+
           {/* 注意の件数（タップで絞り込み、もう一度タップで解除） */}
           <Box sx={{ display: 'flex', gap: 1, px: 2, pt: 1.5, pb: 0.5 }}>
             {ALERT_KINDS.map((kind) => (
